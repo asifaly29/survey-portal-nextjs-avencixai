@@ -111,52 +111,6 @@ function LoginForm() {
           <LogIn className="w-4 h-4 mr-2" /> Sign In to Portal
         </Button>
       </form>
-
-      {/* Quick Fill Demo Credentials */}
-      <div className="pt-4 border-t border-slate-100 space-y-3">
-        <p className="text-xs font-semibold text-slate-500 text-center uppercase tracking-wider">
-          Quick Demo Fill
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="text-xs py-2 bg-slate-50 hover:bg-slate-100"
-            onClick={() => {
-              setEmail('admin@avencix.com');
-              setPassword('admin123');
-            }}
-          >
-            <UserCheck className="w-3.5 h-3.5 mr-1 text-sky-600" /> Admin Demo
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="text-xs py-2 bg-slate-50 hover:bg-slate-100"
-            onClick={() => {
-              setEmail('agent1@avencix.com');
-              setPassword('agent123');
-            }}
-          >
-            <UserCheck className="w-3.5 h-3.5 mr-1 text-emerald-600" /> Agent Demo
-          </Button>
-        </div>
-
-        <div className="pt-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="w-full text-xs text-slate-500 hover:text-slate-800"
-            onClick={handleSeedDatabase}
-            isLoading={isSeeding}
-          >
-            <Database className="w-3.5 h-3.5 mr-1 text-amber-500" /> Click here to seed test database
-          </Button>
-        </div>
-      </div>
     </Card>
   );
 }
@@ -165,8 +119,12 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-slate-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-sky-500 font-black text-slate-950 text-2xl shadow-lg shadow-sky-500/30 mb-4">
-          A
+        <div className="inline-flex items-center justify-center mb-4">
+          <img
+            src="/logo-avencix.png"
+            alt="AvencixAI Logo"
+            className="h-20 w-auto"
+          />
         </div>
         <h2 className="text-3xl font-extrabold text-white tracking-tight">
           Avencix<span className="text-sky-400">AI</span> Survey Platform

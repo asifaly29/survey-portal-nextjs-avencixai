@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Card, Button, Badge, Modal } from '@/components/ui';
 import { Plus, Target, Users, Calendar, MapPin, CheckCircle, PauseCircle, PlayCircle, Edit3, Eye, Trash2 } from 'lucide-react';
 
 export default function AdminCampaignsPage() {
+  const router = useRouter();
   const [campaigns, setCampaigns] = useState<any[]>([]);
   const [templates, setTemplates] = useState<any[]>([]);
   const [agents, setAgents] = useState<any[]>([]);
@@ -285,9 +287,9 @@ export default function AdminCampaignsPage() {
                 variant="outline"
                 size="sm"
                 className="flex-1 text-xs"
-                onClick={() => handleOpenEditModal(camp)}
+                onClick={() => router.push(`/admin/campaigns/${camp._id}`)}
               >
-                <Edit3 className="w-3.5 h-3.5 mr-1" /> View / Edit Details
+                <Eye className="w-3.5 h-3.5 mr-1" /> View Responses
               </Button>
 
               <button

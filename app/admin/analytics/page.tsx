@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Card, Button } from '@/components/ui';
+import { Card, Button, Modal } from '@/components/ui';
 import { AnalyticsCharts } from '@/components/analytics/AnalyticsCharts';
 import { LocationMap } from '@/components/analytics/LocationMap';
+import { SurveyDetailView } from '@/components/survey/SurveyDetailView';
 import { MapPin, BarChart3, Filter, RefreshCw } from 'lucide-react';
 
 export default function AdminAnalyticsPage() {
@@ -11,6 +12,7 @@ export default function AdminAnalyticsPage() {
   const [campaigns, setCampaigns] = useState<any[]>([]);
   const [selectedCampaignId, setSelectedCampaignId] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [selectedResponseId, setSelectedResponseId] = useState<string | null>(null);
 
   const fetchAnalytics = async (campaignId?: string) => {
     setIsLoading(true);
@@ -108,7 +110,10 @@ export default function AdminAnalyticsPage() {
           </span>
         </div>
 
-        <LocationMap points={analyticsData?.mapPoints || []} />
+        <LocationMap 
+          points={analyticsData?.mapPoints || []} 
+          onMarkerClick={(responseId) => setSelectedResponseId(responseId)}
+        />
       </div>
 
       {/* Recharts Analytics Charts Section */}
@@ -120,6 +125,19 @@ export default function AdminAnalyticsPage() {
           completionRates={analyticsData?.completionRates || []}
         />
       </div>
+
+      {/* Detail Modal */}
+      {selectedResponseId && (
+        <Modal isOpen={true} onClose={() => setSelectedResponseId(null)} title="Survey Response Details">
+          <div className="max-h-[calc(90vh-120px)] overflow-y-auto">
+            <SurveyDetailView
+              responseId={selectedResponseId}
+              onClose={() => setSelectedResponseId(null)}
+              showBackButton={false}
+            />
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

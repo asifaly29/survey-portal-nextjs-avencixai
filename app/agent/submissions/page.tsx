@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Card, Badge } from '@/components/ui';
-import { History, MapPin, CheckCircle, Clock, ExternalLink } from 'lucide-react';
+import { Card, Badge, Button, Modal } from '@/components/ui';
+import { History, MapPin, CheckCircle, Clock, ExternalLink, Eye } from 'lucide-react';
+import { SurveyDetailView } from '@/components/survey/SurveyDetailView';
 
 export default function AgentSubmissionsPage() {
   const [submissions, setSubmissions] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [selectedResponseId, setSelectedResponseId] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadSubmissions() {
@@ -53,7 +55,7 @@ export default function AgentSubmissionsPage() {
           submissions.map((sub) => (
             <Card key={sub._id} className="space-y-3 border-l-4 border-l-emerald-500">
               <div className="flex items-start justify-between">
-                <div>
+                <div className="flex-1">
                   <h3 className="font-extrabold text-slate-900 text-base">
                     {sub.campaignId?.name || 'Survey Campaign'}
                   </h3>
@@ -61,9 +63,11 @@ export default function AgentSubmissionsPage() {
                     Template: {sub.surveyTemplateId?.title || 'Survey'} (v{sub.surveyTemplateVersion})
                   </p>
                 </div>
-                <Badge variant="green" className="flex items-center">
-                  <CheckCircle className="w-3 h-3 mr-1" /> {sub.syncStatus}
-                </Badge>
+                <div className="flex items-center space-x-2">
+                  <Badge variant="green" className="flex items-center">
+                    <CheckCircle className="w-3 h-3 mr-1" /> {sub.syncStatus}
+                  </Badge>
+                </div>
               </div>
 
               <div className="flex items-center text-xs text-slate-500 space-x-4">
@@ -79,44 +83,39 @@ export default function AgentSubmissionsPage() {
                     className="flex items-center text-sky-600 font-semibold hover:underline"
                   >
                     <MapPin className="w-3.5 h-3.5 mr-1 text-rose-500" />
-                    GPS ({sub.location.lat}, {sub.location.lng}) <ExternalLink className="w-3 h-3 ml-1" />
+                    GPS ({sub.location.lat.toFixed(4)}, {sub.location.lng.toFixed(4)})
+                    <ExternalLink className="w-3 h-3 ml-1" />
                   </a>
                 )}
               </div>
 
-              {/* Answers preview */}
-              <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1.5">
-                <p className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">
-                  Recorded Answers:
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-600">
-                  {Object.entries(sub.answers || {}).map(([key, val]) => (
-                    <div key={key} className="truncate">
-                      <span className="font-medium text-slate-800">{key}: </span>
-                      <span>
-                        {typeof val === 'string' && val.startsWith('http') ? (
-                          <a
-                            href={val}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-sky-600 underline font-semibold"
-                          >
-                            Cloudinary Attachment
-                          </a>
-                        ) : Array.isArray(val) ? (
-                          val.join(', ')
-                        ) : (
-                          String(val)
-                        )}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+              <div className="pt-3 border-t border-slate-100 flex justify-end">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSelectedResponseId(sub._id)}
+                  className="flex items-center"
+                >
+                  <Eye className="w-4 h-4 mr-1.5" /> View Full Details
+                </Button>
               </div>
             </Card>
           ))
         )}
       </div>
+
+      {/* Detail Modal */}
+      {selectedResponseId && (
+        <Modal isOpen={true} onClose={() => setSelectedResponseId(null)} title="Survey Response Details">
+          <div className="max-h-[calc(90vh-120px)] overflow-y-auto">
+            <SurveyDetailView
+              responseId={selectedResponseId}
+              onClose={() => setSelectedResponseId(null)}
+              showBackButton={false}
+            />
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

@@ -37,9 +37,11 @@ export const AdminNavbar: React.FC = () => {
           {/* Logo Brand */}
           <div className="flex items-center space-x-3">
             <Link href="/admin" className="flex items-center space-x-2">
-              <div className="w-8 h-8 rounded-lg bg-sky-500 flex items-center justify-center font-black text-slate-950 text-lg shadow">
-                A
-              </div>
+              <img
+                src="/logo-avencix.png"
+                alt="AvencixAI Logo"
+                className="h-8 w-auto"
+              />
               <span className="font-extrabold text-lg tracking-tight text-white">
                 Avencix<span className="text-sky-400">AI</span>
               </span>

@@ -22,9 +22,11 @@ export const AgentNavbar: React.FC = () => {
       <div className="max-w-5xl mx-auto px-4">
         <div className="flex items-center justify-between h-14">
           <Link href="/agent" className="flex items-center space-x-2">
-            <div className="w-7 h-7 rounded-lg bg-sky-500 flex items-center justify-center font-black text-slate-950 text-base shadow">
-              A
-            </div>
+            <img
+              src="/logo-avencix.png"
+              alt="AvencixAI Logo"
+              className="h-7 w-auto"
+            />
             <span className="font-extrabold text-base tracking-tight text-white">
               Avencix<span className="text-sky-400">AI</span>
             </span>
