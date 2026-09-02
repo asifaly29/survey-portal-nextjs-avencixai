@@ -99,3 +99,40 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     return NextResponse.json({ error: error.message || 'Failed to update campaign' }, { status: 500 });
   }
 }
+
+export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+  const auth = await requireRole('admin');
+  if ('response' in auth) {
+    return auth.response;
+  }
+
+  try {
+    await connectToDatabase();
+    const campaign = await Campaign.findById(params.id);
+
+    if (!campaign) {
+      return NextResponse.json({ error: 'Campaign not found' }, { status: 404 });
+    }
+
+    const campaignId = campaign._id;
+    const campaignName = campaign.name;
+
+    // Remove campaign from all assigned agents' assignedCampaigns arrays
+    if (campaign.assignedAgents && campaign.assignedAgents.length > 0) {
+      await User.updateMany(
+        { _id: { $in: campaign.assignedAgents } },
+        { $pull: { assignedCampaigns: campaignId } }
+      );
+    }
+
+    // Delete all survey responses associated with this campaign
+    await SurveyResponse.deleteMany({ campaignId });
+
+    // Delete the campaign
+    await Campaign.findByIdAndDelete(params.id);
+
+    return NextResponse.json({ message: `Campaign "${campaignName}" and all associated data deleted successfully` });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message || 'Failed to delete campaign' }, { status: 500 });
+  }
+}

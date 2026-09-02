@@ -54,8 +54,6 @@ const CATEGORY_OPTIONS = [
   'Hotels Mangement',
   'Restaurants',
   'Gyms',
-  'Beauty Salons',
-  'Fashion & Dressing',
   'Custom Category',
 ];
 
@@ -65,12 +63,14 @@ export const SurveyBuilder: React.FC<SurveyBuilderProps> = ({
   onClone,
 }) => {
   const [title, setTitle] = useState(initialData?.title || '');
-  const [category, setCategory] = useState(initialData?.category || 'Mobile Phone Shops');
+  const [category, setCategory] = useState(initialData?.category && CATEGORY_OPTIONS.includes(initialData.category) ? initialData.category : 'Mobile Phone Shops');
+  const [customCategory, setCustomCategory] = useState(initialData?.category && !CATEGORY_OPTIONS.includes(initialData.category) ? initialData.category : '');
   const [questions, setQuestions] = useState<QuestionItem[]>(initialData?.questions || []);
   const [isSaving, setIsSaving] = useState(false);
   const [isCloning, setIsCloning] = useState(false);
 
   const isLocked = initialData?.isLocked || false;
+  const displayCategory = category === 'Custom Category' ? customCategory : category;
 
   const addQuestion = () => {
     if (isLocked) return;
@@ -115,6 +115,10 @@ export const SurveyBuilder: React.FC<SurveyBuilderProps> = ({
       alert('Please enter a survey template title.');
       return;
     }
+    if (category === 'Custom Category' && !customCategory.trim()) {
+      alert('Please enter a custom category name.');
+      return;
+    }
     if (questions.length === 0) {
       alert('Please add at least one question.');
       return;
@@ -124,6 +128,10 @@ export const SurveyBuilder: React.FC<SurveyBuilderProps> = ({
         alert('All questions must have a valid label.');
         return;
       }
+      if ((q.type === 'single_choice' || q.type === 'multi_choice') && (!q.options || q.options.length === 0)) {
+        alert(`Question "${q.label}" needs at least one option.`);
+        return;
+      }
     }
 
     setIsSaving(true);
@@ -131,7 +139,7 @@ export const SurveyBuilder: React.FC<SurveyBuilderProps> = ({
       await onSave({
         _id: initialData?._id,
         title,
-        category,
+        category: displayCategory,
         questions,
       });
     } finally {
@@ -221,6 +229,23 @@ export const SurveyBuilder: React.FC<SurveyBuilderProps> = ({
                 </option>
               ))}
             </select>
+
+            {category === 'Custom Category' && (
+              <div className="mt-2">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Enter Custom Category Name *
+                </label>
+                <input
+                  type="text"
+                  disabled={isLocked}
+                  value={customCategory}
+                  onChange={(e) => setCustomCategory(e.target.value)}
+                  placeholder="e.g. Fitness Centers, Travel Agencies, etc."
+                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none disabled:bg-slate-100"
+                  required
+                />
+              </div>
+            )}
           </div>
         </div>
       </Card>
@@ -329,23 +354,50 @@ export const SurveyBuilder: React.FC<SurveyBuilderProps> = ({
 
             {/* Options for Choice Types */}
             {(q.type === 'single_choice' || q.type === 'multi_choice') && (
-              <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
-                <label className="block text-xs font-semibold text-slate-700">
-                  Choice Options (comma separated or enter individually)
+              <div className="bg-sky-50 dark:bg-sky-950/30 p-3 rounded-lg border border-sky-200 dark:border-sky-800 space-y-2">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Choose Options ({q.options?.length || 0})
                 </label>
-                <input
-                  type="text"
+                <div className="space-y-2 max-h-48 overflow-y-auto">
+                  {(q.options || []).map((opt, optIdx) => (
+                    <div key={optIdx} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        disabled={isLocked}
+                        value={opt}
+                        onChange={(e) => {
+                          const updatedOptions = [...(q.options || [])];
+                          updatedOptions[optIdx] = e.target.value;
+                          updateQuestion(idx, { options: updatedOptions });
+                        }}
+                        placeholder={`Option ${optIdx + 1}`}
+                        className="flex-1 px-2.5 py-1.5 text-sm border border-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 rounded focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={isLocked}
+                        onClick={() => {
+                          const updatedOptions = (q.options || []).filter((_, i) => i !== optIdx);
+                          updateQuestion(idx, { options: updatedOptions });
+                        }}
+                        className="px-2 py-1.5 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950 rounded border border-rose-200 dark:border-rose-800"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  type="button"
                   disabled={isLocked}
-                  value={(q.options || []).join(', ')}
-                  onChange={(e) =>
-                    updateQuestion(idx, {
-                      options: e.target.value.split(',').map((opt) => opt.trim()).filter(Boolean),
-                    })
-                  }
-                  placeholder="Option 1, Option 2, Option 3"
-                  className="w-full px-3.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none disabled:bg-slate-100"
-                />
-                <p className="text-[11px] text-slate-500">Separate multiple options with commas.</p>
+                  onClick={() => {
+                    const updatedOptions = [...(q.options || []), `Option ${(q.options?.length || 0) + 1}`];
+                    updateQuestion(idx, { options: updatedOptions });
+                  }}
+                  className="w-full px-2.5 py-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:bg-sky-100 dark:hover:bg-sky-900 rounded border border-sky-300 dark:border-sky-700"
+                >
+                  + Add Option
+                </button>
               </div>
             )}
 

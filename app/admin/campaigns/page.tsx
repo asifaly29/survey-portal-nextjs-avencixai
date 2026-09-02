@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Card, Button, Badge, Modal } from '@/components/ui';
-import { Plus, Target, Users, Calendar, MapPin, CheckCircle, PauseCircle, PlayCircle, Edit3, Eye } from 'lucide-react';
+import { Plus, Target, Users, Calendar, MapPin, CheckCircle, PauseCircle, PlayCircle, Edit3, Eye, Trash2 } from 'lucide-react';
 
 export default function AdminCampaignsPage() {
   const [campaigns, setCampaigns] = useState<any[]>([]);
@@ -31,6 +31,10 @@ export default function AdminCampaignsPage() {
   const [editStatus, setEditStatus] = useState<'active' | 'completed' | 'paused'>('active');
   const [editSelectedAgentIds, setEditSelectedAgentIds] = useState<string[]>([]);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
+
+  // Delete Confirmation Modal State
+  const [campaignToDelete, setCampaignToDelete] = useState<any | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const loadData = async () => {
     setIsLoading(true);
@@ -165,6 +169,31 @@ export default function AdminCampaignsPage() {
     }
   };
 
+  const handleDeleteCampaign = async () => {
+    if (!campaignToDelete) return;
+
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/campaigns/${campaignToDelete._id}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+      if (res.ok) {
+        setCampaignToDelete(null);
+        await loadData();
+        alert(`Campaign "${campaignToDelete.name}" has been deleted successfully. All assigned agents can no longer see this campaign.`);
+      } else {
+        const err = await res.json();
+        alert(`Error deleting campaign: ${err.error || 'Unknown error'}`);
+      }
+    } catch (err: any) {
+      alert(`Failed to delete campaign: ${err.message}`);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   if (isLoading && campaigns.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -271,6 +300,14 @@ export default function AdminCampaignsPage() {
                 ) : (
                   <PlayCircle className="w-4 h-4 text-emerald-500" />
                 )}
+              </button>
+
+              <button
+                onClick={() => setCampaignToDelete(camp)}
+                className="p-2 text-slate-500 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
+                title="Delete Campaign"
+              >
+                <Trash2 className="w-4 h-4" />
               </button>
             </div>
           </Card>
@@ -511,6 +548,49 @@ export default function AdminCampaignsPage() {
               </Button>
             </div>
           </form>
+        )}
+      </Modal>
+
+      {/* Delete Campaign Confirmation Modal */}
+      <Modal isOpen={!!campaignToDelete} onClose={() => setCampaignToDelete(null)} title="Delete Campaign">
+        {campaignToDelete && (
+          <div className="space-y-4">
+            <div className="bg-rose-50 border border-rose-200 rounded-lg p-4">
+              <p className="text-sm text-rose-900 font-medium">
+                You are about to delete the campaign <strong>"{campaignToDelete.name}"</strong>
+              </p>
+            </div>
+
+            <div className="space-y-2 text-sm text-slate-600">
+              <p>This action will:</p>
+              <ul className="list-disc list-inside space-y-1 text-xs text-slate-700">
+                <li>Permanently delete the campaign</li>
+                <li>Remove it from all {campaignToDelete.assignedAgents?.length || 0} assigned agents' visible campaigns</li>
+                <li>Delete all {campaignToDelete.responseCount || 0} associated survey responses</li>
+                <li>Cannot be undone</li>
+              </ul>
+            </div>
+
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+              <p className="text-xs text-amber-900">
+                <strong>Note:</strong> Once deleted, agents will no longer see this campaign in their "My Campaigns" list.
+              </p>
+            </div>
+
+            <div className="flex justify-end space-x-3 pt-4 border-t border-slate-100">
+              <Button type="button" variant="outline" onClick={() => setCampaignToDelete(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                isLoading={isDeleting}
+                onClick={handleDeleteCampaign}
+              >
+                <Trash2 className="w-4 h-4 mr-1" /> Delete Campaign
+              </Button>
+            </div>
+          </div>
         )}
       </Modal>
     </div>
