@@ -552,29 +552,6 @@ export const SurveyRenderer: React.FC<SurveyRendererProps> = ({
                 </div>
               )}
 
-              {/* GPS Location Question Input */}
-              {q.type === 'gps_location' && (
-                <div className="flex items-center space-x-3">
-                  <input
-                    type="text"
-                    value={answers[q.id] || ''}
-                    onChange={(e) => handleInputChange(q.id, e.target.value)}
-                    placeholder="Latitude, Longitude (e.g. 19.0760, 72.8777)"
-                    className="flex-1 px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                    required={q.required}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => getGpsLocation(q.id)}
-                    isLoading={isGettingGps}
-                  >
-                    <MapPin className="w-4 h-4 mr-1 text-sky-600" /> Capture
-                  </Button>
-                </div>
-              )}
-
               {/* Date Input */}
               {q.type === 'date' && (
                 <input

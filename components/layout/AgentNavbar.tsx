@@ -4,7 +4,6 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut, useSession } from 'next-auth/react';
-import { NotificationBell } from './NotificationBell';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { Target, Layers, History, LogOut } from 'lucide-react';
 
@@ -36,7 +35,6 @@ export const AgentNavbar: React.FC = () => {
 
           <div className="flex items-center space-x-2">
             <ThemeToggle />
-            <NotificationBell />
             <span className="text-xs text-slate-300 font-semibold hidden sm:inline max-w-[100px] truncate">
               {session?.user?.name || 'Agent'}
             </span>

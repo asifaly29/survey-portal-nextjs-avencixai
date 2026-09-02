@@ -127,10 +127,10 @@ export const LocationMap: React.FC<LocationMapProps> = ({ points }) => {
       return;
     }
 
-    // Default map center: Gilgit-Baltistan, Pakistan [35.8, 74.9], zoom level 8
-    const gilgitBaltistanCenter: [number, number] = [35.8, 74.9];
+    // Default map center: Gilgit City, Pakistan [35.9211, 74.3144], zoom level 12
+    const gilgitCityCenter: [number, number] = [35.9211, 74.3144];
 
-    const map = L.map('leaflet-map').setView(gilgitBaltistanCenter, 8);
+    const map = L.map('leaflet-map').setView(gilgitCityCenter, 12);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
