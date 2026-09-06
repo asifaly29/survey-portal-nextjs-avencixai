@@ -1,39 +1,39 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Card, Badge, Button, Modal } from '@/components/ui';
+import { Card, Badge, Button, Modal, ErrorState, LoadingState } from '@/components/ui';
+import { fetchJson } from '@/lib/client-fetch';
 import { History, MapPin, CheckCircle, Clock, ExternalLink, Eye } from 'lucide-react';
 import { SurveyDetailView } from '@/components/survey/SurveyDetailView';
 
 export default function AgentSubmissionsPage() {
   const [submissions, setSubmissions] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [selectedResponseId, setSelectedResponseId] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function loadSubmissions() {
+  const loadSubmissions = async () => {
+    setIsLoading(true);
+    setError(false);
       try {
-        const res = await fetch('/api/agent/submissions');
-        if (res.ok) {
-          const data = await res.json();
-          setSubmissions(data);
-        }
+        setSubmissions(await fetchJson<any[]>('/api/agent/submissions'));
       } catch (err) {
-        // Error handling
+        console.error('Failed to load submissions:', err);
+        setError(true);
       } finally {
         setIsLoading(false);
       }
-    }
+  };
+
+  useEffect(() => {
     loadSubmissions();
   }, []);
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-9 w-9 border-b-2 border-sky-600"></div>
-      </div>
-    );
+    return <LoadingState minHeight="min-h-[400px]" />;
   }
+
+  if (error) return <ErrorState onRetry={loadSubmissions} />;
 
   return (
     <div className="space-y-6">

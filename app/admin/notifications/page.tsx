@@ -1,23 +1,23 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Card, Button } from '@/components/ui';
+import { Card, Button, ErrorState, LoadingState } from '@/components/ui';
+import { fetchJson } from '@/lib/client-fetch';
 import { Bell, CheckCheck } from 'lucide-react';
 
 export default function AdminNotificationsPage() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   const fetchNotifications = async () => {
     setIsLoading(true);
+    setError(false);
     try {
-      const res = await fetch('/api/notifications');
-      if (res.ok) {
-        const data = await res.json();
-        setNotifications(data);
-      }
+      setNotifications(await fetchJson<any[]>('/api/notifications'));
     } catch (err) {
-      // Error handling
+      console.error('Failed to load notifications:', err);
+      setError(true);
     } finally {
       setIsLoading(false);
     }
@@ -37,12 +37,10 @@ export default function AdminNotificationsPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-sky-600"></div>
-      </div>
-    );
+    return <LoadingState minHeight="min-h-[400px]" />;
   }
+
+  if (error) return <ErrorState onRetry={fetchNotifications} />;
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">

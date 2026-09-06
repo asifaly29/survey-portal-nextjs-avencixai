@@ -6,6 +6,26 @@ export function cn(...inputs: any[]) {
   return twMerge(clsx(inputs));
 }
 
+export const LoadingState: React.FC<{ label?: string; minHeight?: string }> = ({
+  label = 'Loading...',
+  minHeight = 'min-h-[300px]',
+}) => (
+  <div className={cn('flex flex-col items-center justify-center gap-3', minHeight)} role="status" aria-live="polite">
+    <span className="h-9 w-9 animate-spin rounded-full border-4 border-slate-200 border-t-sky-600" />
+    <span className="text-sm text-slate-500">{label}</span>
+  </div>
+);
+
+export const ErrorState: React.FC<{ message?: string; onRetry?: () => void }> = ({
+  message = 'Failed to load data. Please try again.',
+  onRetry,
+}) => (
+  <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 text-center" role="alert">
+    <p className="text-sm font-medium text-rose-600">{message}</p>
+    {onRetry && <Button variant="outline" size="sm" onClick={onRetry}>Try again</Button>}
+  </div>
+);
+
 // Button Component
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'danger' | 'outline' | 'ghost';

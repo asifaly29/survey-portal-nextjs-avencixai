@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Card, Button } from '@/components/ui';
+import { Card, Button, ErrorState, LoadingState } from '@/components/ui';
+import { fetchJson } from '@/lib/client-fetch';
 import { MapPin, Clock, Download, ExternalLink, X, ChevronLeft } from 'lucide-react';
 
 interface SurveyDetailViewProps {
@@ -31,17 +32,17 @@ export const SurveyDetailView: React.FC<SurveyDetailViewProps> = ({
   const [response, setResponse] = useState<ResponseData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     async function loadResponse() {
+      setIsLoading(true);
+      setError(false);
       try {
-        const res = await fetch(`/api/survey-responses/${responseId}`);
-        if (res.ok) {
-          const data = await res.json();
-          setResponse(data);
-        }
+        setResponse(await fetchJson<ResponseData>(`/api/survey-responses/${responseId}`));
       } catch (err) {
         console.error('Failed to load response:', err);
+        setError(true);
       } finally {
         setIsLoading(false);
       }
@@ -51,10 +52,12 @@ export const SurveyDetailView: React.FC<SurveyDetailViewProps> = ({
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[300px]">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-sky-600"></div>
-      </div>
+      <LoadingState />
     );
+  }
+
+  if (error) {
+    return <ErrorState onRetry={() => window.location.reload()} />;
   }
 
   if (!response) {

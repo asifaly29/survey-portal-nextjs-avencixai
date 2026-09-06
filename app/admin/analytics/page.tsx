@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Card, Button, Modal } from '@/components/ui';
+import { Card, Button, Modal, ErrorState, LoadingState } from '@/components/ui';
+import { fetchJson } from '@/lib/client-fetch';
 import { AnalyticsCharts } from '@/components/analytics/AnalyticsCharts';
 import { LocationMap } from '@/components/analytics/LocationMap';
 import { SurveyDetailView } from '@/components/survey/SurveyDetailView';
@@ -13,20 +14,19 @@ export default function AdminAnalyticsPage() {
   const [selectedCampaignId, setSelectedCampaignId] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [selectedResponseId, setSelectedResponseId] = useState<string | null>(null);
+  const [error, setError] = useState(false);
 
   const fetchAnalytics = async (campaignId?: string) => {
     setIsLoading(true);
+    setError(false);
     try {
       const url = campaignId
         ? `/api/admin/analytics?campaignId=${campaignId}`
         : '/api/admin/analytics';
-      const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
-        setAnalyticsData(data);
-      }
+      setAnalyticsData(await fetchJson<any>(url));
     } catch (err) {
-      // Error handling
+      console.error('Failed to load analytics:', err);
+      setError(true);
     } finally {
       setIsLoading(false);
     }
@@ -34,12 +34,14 @@ export default function AdminAnalyticsPage() {
 
   useEffect(() => {
     async function init() {
-      const cRes = await fetch('/api/admin/campaigns');
-      if (cRes.ok) {
-        const cData = await cRes.json();
-        setCampaigns(cData);
+      try {
+        setCampaigns(await fetchJson<any[]>('/api/admin/campaigns'));
+        await fetchAnalytics();
+      } catch (err) {
+        console.error('Failed to load analytics filters:', err);
+        setError(true);
+        setIsLoading(false);
       }
-      await fetchAnalytics();
     }
     init();
   }, []);
@@ -51,11 +53,11 @@ export default function AdminAnalyticsPage() {
 
   if (isLoading && !analyticsData) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-sky-600"></div>
-      </div>
+        <LoadingState minHeight="min-h-[400px]" />
     );
   }
+
+      if (error) return <ErrorState onRetry={() => fetchAnalytics(selectedCampaignId)} />;
 
   return (
     <div className="space-y-8">

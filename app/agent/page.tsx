@@ -1,38 +1,38 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Card, Button, Badge } from '@/components/ui';
+import { Card, Button, Badge, ErrorState, LoadingState } from '@/components/ui';
+import { fetchJson } from '@/lib/client-fetch';
 import Link from 'next/link';
 import { Target, MapPin, ClipboardList, CheckCircle2, ArrowRight, Sparkles } from 'lucide-react';
 
 export default function AgentDashboardPage() {
   const [campaigns, setCampaigns] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(false);
 
-  useEffect(() => {
-    async function loadAgentCampaigns() {
+  const loadAgentCampaigns = async () => {
+    setIsLoading(true);
+    setError(false);
       try {
-        const res = await fetch('/api/agent/campaigns');
-        if (res.ok) {
-          const data = await res.json();
-          setCampaigns(data);
-        }
+        setCampaigns(await fetchJson<any[]>('/api/agent/campaigns'));
       } catch (err) {
-        // Error handling
+        console.error('Failed to load agent campaigns:', err);
+        setError(true);
       } finally {
         setIsLoading(false);
       }
-    }
+  };
+
+  useEffect(() => {
     loadAgentCampaigns();
   }, []);
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[300px]">
-        <div className="animate-spin rounded-full h-9 w-9 border-b-2 border-sky-600"></div>
-      </div>
-    );
+    return <LoadingState minHeight="min-h-[300px]" />;
   }
+
+  if (error) return <ErrorState onRetry={loadAgentCampaigns} />;
 
   return (
     <div className="space-y-6">

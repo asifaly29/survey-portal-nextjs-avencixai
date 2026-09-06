@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Card, Button, Badge, Modal } from '@/components/ui';
+import { Card, Button, Badge, Modal, ErrorState, LoadingState } from '@/components/ui';
+import { fetchJson } from '@/lib/client-fetch';
 import { SurveyBuilder, SurveyTemplateData } from '@/components/survey/SurveyBuilder';
 import { Plus, Layers, Lock, Eye, Copy, ArrowLeft, Trash2, AlertTriangle } from 'lucide-react';
 
@@ -10,6 +11,7 @@ export default function AdminTemplatesPage() {
   const [selectedTemplate, setSelectedTemplate] = useState<any | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   // Delete modal state
   const [deletingTemplate, setDeletingTemplate] = useState<any | null>(null);
@@ -19,14 +21,12 @@ export default function AdminTemplatesPage() {
 
   const loadTemplates = async () => {
     setIsLoading(true);
+    setError(false);
     try {
-      const res = await fetch('/api/templates');
-      if (res.ok) {
-        const data = await res.json();
-        setTemplates(data);
-      }
+      setTemplates(await fetchJson<any[]>('/api/templates'));
     } catch (err) {
-      // Error handling
+      console.error('Failed to load templates:', err);
+      setError(true);
     } finally {
       setIsLoading(false);
     }
@@ -114,12 +114,10 @@ export default function AdminTemplatesPage() {
   };
 
   if (isLoading && templates.length === 0) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-sky-600"></div>
-      </div>
-    );
+    return <LoadingState minHeight="min-h-[400px]" />;
   }
+
+  if (error) return <ErrorState onRetry={loadTemplates} />;
 
   if (isEditing) {
     return (

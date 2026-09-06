@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
+import { LoadingState } from '@/components/ui';
 
 interface ResponsePoint {
   _id: string;
@@ -37,6 +38,10 @@ export const LocationMap: React.FC<LocationMapProps> = ({ points, onMarkerClick 
       setL(leaflet);
     });
   }, []);
+
+  if (!isClient || !L) {
+    return <LoadingState minHeight="min-h-[400px]" label="Loading map..." />;
+  }
 
   const createCategoryIcon = (leaflet: any, category?: string) => {
     const cat = (category || '').toLowerCase();

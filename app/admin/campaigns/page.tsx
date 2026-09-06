@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, Button, Badge, Modal } from '@/components/ui';
+import { Card, Button, Badge, Modal, ErrorState, LoadingState } from '@/components/ui';
+import { fetchJson } from '@/lib/client-fetch';
 import { Plus, Target, Users, Calendar, MapPin, CheckCircle, PauseCircle, PlayCircle, Edit3, Eye, Trash2 } from 'lucide-react';
 
 export default function AdminCampaignsPage() {
@@ -11,6 +12,7 @@ export default function AdminCampaignsPage() {
   const [templates, setTemplates] = useState<any[]>([]);
   const [agents, setAgents] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   // Create Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -40,28 +42,22 @@ export default function AdminCampaignsPage() {
 
   const loadData = async () => {
     setIsLoading(true);
+    setError(false);
     try {
-      const [cRes, tRes, uRes] = await Promise.all([
-        fetch('/api/admin/campaigns'),
-        fetch('/api/templates'),
-        fetch('/api/admin/users'),
+      const [cData, tData, uData] = await Promise.all([
+        fetchJson<any[]>('/api/admin/campaigns'),
+        fetchJson<any[]>('/api/templates'),
+        fetchJson<any[]>('/api/admin/users'),
       ]);
-
-      if (cRes.ok && tRes.ok && uRes.ok) {
-        const cData = await cRes.json();
-        const tData = await tRes.json();
-        const uData = await uRes.json();
-
-        setCampaigns(cData);
-        setTemplates(tData);
-        setAgents(uData.filter((u: any) => u.role === 'agent'));
-
-        if (tData.length > 0 && !surveyTemplateId) {
-          setSurveyTemplateId(tData[0]._id);
-        }
+      setCampaigns(cData);
+      setTemplates(tData);
+      setAgents(uData.filter((u: any) => u.role === 'agent'));
+      if (tData.length > 0 && !surveyTemplateId) {
+        setSurveyTemplateId(tData[0]._id);
       }
     } catch (err) {
-      // Error handling
+      console.error('Failed to load campaigns:', err);
+      setError(true);
     } finally {
       setIsLoading(false);
     }
@@ -197,12 +193,10 @@ export default function AdminCampaignsPage() {
   };
 
   if (isLoading && campaigns.length === 0) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-sky-600"></div>
-      </div>
-    );
+    return <LoadingState minHeight="min-h-[400px]" />;
   }
+
+  if (error) return <ErrorState onRetry={loadData} />;
 
   return (
     <div className="space-y-6">

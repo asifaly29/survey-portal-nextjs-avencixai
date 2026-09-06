@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Card, Button, Badge, Modal } from '@/components/ui';
+import { Card, Button, Badge, Modal, ErrorState, LoadingState } from '@/components/ui';
+import { fetchJson } from '@/lib/client-fetch';
 import { Eye, Layers, Lock, FileText, CheckCircle2 } from 'lucide-react';
 
 export default function AgentTemplatesPage() {
@@ -9,17 +10,16 @@ export default function AgentTemplatesPage() {
   const [selectedTemplate, setSelectedTemplate] = useState<any | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   const loadTemplates = async () => {
     setIsLoading(true);
+    setError(false);
     try {
-      const res = await fetch('/api/templates');
-      if (res.ok) {
-        const data = await res.json();
-        setTemplates(data);
-      }
+      setTemplates(await fetchJson<any[]>('/api/templates'));
     } catch (err) {
-      // Error handling
+      console.error('Failed to load agent templates:', err);
+      setError(true);
     } finally {
       setIsLoading(false);
     }
@@ -35,12 +35,10 @@ export default function AgentTemplatesPage() {
   };
 
   if (isLoading && templates.length === 0) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-9 w-9 border-b-2 border-sky-600"></div>
-      </div>
-    );
+    return <LoadingState minHeight="min-h-[400px]" />;
   }
+
+  if (error) return <ErrorState onRetry={loadTemplates} />;
 
   return (
     <div className="space-y-6">

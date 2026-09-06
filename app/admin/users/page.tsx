@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Card, Button, Badge, Modal } from '@/components/ui';
+import { Card, Button, Badge, Modal, ErrorState, LoadingState } from '@/components/ui';
+import { fetchJson } from '@/lib/client-fetch';
 import { Users, Plus, Shield, UserCheck, UserX, Trash2, Edit2, Key, Eye, EyeOff, AlertTriangle } from 'lucide-react';
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   // Create Modal state
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -35,14 +37,12 @@ export default function AdminUsersPage() {
 
   const loadUsers = async () => {
     setIsLoading(true);
+    setError(false);
     try {
-      const res = await fetch('/api/admin/users');
-      if (res.ok) {
-        const data = await res.json();
-        setUsers(data);
-      }
+      setUsers(await fetchJson<any[]>('/api/admin/users'));
     } catch (err) {
-      // Error handling
+      console.error('Failed to load users:', err);
+      setError(true);
     } finally {
       setIsLoading(false);
     }
@@ -173,12 +173,10 @@ export default function AdminUsersPage() {
   };
 
   if (isLoading && users.length === 0) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-sky-600"></div>
-      </div>
-    );
+    return <LoadingState minHeight="min-h-[400px]" />;
   }
+
+  if (error) return <ErrorState onRetry={loadUsers} />;
 
   return (
     <div className="space-y-6">

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Card, Button } from '@/components/ui';
+import { Card, Button, ErrorState, LoadingState } from '@/components/ui';
+import { fetchJson } from '@/lib/client-fetch';
 import { FileSpreadsheet, Download, CheckCircle, Info } from 'lucide-react';
 
 export default function AdminExportPage() {
@@ -9,20 +10,20 @@ export default function AdminExportPage() {
   const [selectedCampaignId, setSelectedCampaignId] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     async function loadCampaigns() {
+      setError(false);
       try {
-        const res = await fetch('/api/admin/campaigns');
-        if (res.ok) {
-          const data = await res.json();
-          setCampaigns(data);
-          if (data.length > 0) {
-            setSelectedCampaignId(data[0]._id);
-          }
+        const data = await fetchJson<any[]>('/api/admin/campaigns');
+        setCampaigns(data);
+        if (data.length > 0) {
+          setSelectedCampaignId(data[0]._id);
         }
       } catch (err) {
-        // Error handling
+        console.error('Failed to load export campaigns:', err);
+        setError(true);
       } finally {
         setIsLoading(false);
       }
@@ -36,7 +37,7 @@ export default function AdminExportPage() {
 
     try {
       const exportUrl = `/api/admin/export?campaignId=${selectedCampaignId}`;
-      const res = await fetch(exportUrl);
+      const res = await fetch(exportUrl, { cache: 'no-store' });
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -66,12 +67,10 @@ export default function AdminExportPage() {
   const currentCampaign = campaigns.find((c) => c._id === selectedCampaignId);
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-sky-600"></div>
-      </div>
-    );
+    return <LoadingState minHeight="min-h-[400px]" />;
   }
+
+  if (error) return <ErrorState onRetry={() => window.location.reload()} />;
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">

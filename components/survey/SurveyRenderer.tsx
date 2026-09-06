@@ -51,6 +51,7 @@ export const SurveyRenderer: React.FC<SurveyRendererProps> = ({
   >([]);
   const [location, setLocation] = useState<{ lat: number; lng: number } | undefined>(undefined);
   const [isGettingGps, setIsGettingGps] = useState(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
   const [uploadingQuestions, setUploadingQuestions] = useState<Record<string, boolean>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmittedSuccess, setIsSubmittedSuccess] = useState(false);
@@ -94,31 +95,59 @@ export const SurveyRenderer: React.FC<SurveyRendererProps> = ({
 
   const getGpsLocation = (questionId?: string) => {
     if (!navigator.geolocation) {
-      alert('Geolocation is not supported by your browser.');
+      setGpsError('This browser does not support GPS location.');
       return;
     }
+
+    if (!window.isSecureContext) {
+      setGpsError('GPS requires a secure connection (HTTPS). Open this survey using its HTTPS address.');
+      return;
+    }
+
     setIsGettingGps(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const coords = {
-          lat: parseFloat(position.coords.latitude.toFixed(6)),
-          lng: parseFloat(position.coords.longitude.toFixed(6)),
-        };
-        setLocation(coords);
-        if (questionId) {
-          setAnswers((prev) => ({
-            ...prev,
-            [questionId]: `${coords.lat}, ${coords.lng}`,
-          }));
-        }
-        setIsGettingGps(false);
-      },
-      (error) => {
-        setIsGettingGps(false);
-        alert(`Failed to capture GPS location: ${error.message}`);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
+    setGpsError(null);
+
+    const savePosition = (position: GeolocationPosition) => {
+      const coords = {
+        lat: parseFloat(position.coords.latitude.toFixed(6)),
+        lng: parseFloat(position.coords.longitude.toFixed(6)),
+      };
+      setLocation(coords);
+      if (questionId) {
+        setAnswers((prev) => ({
+          ...prev,
+          [questionId]: `${coords.lat}, ${coords.lng}`,
+        }));
+      }
+      setIsGettingGps(false);
+    };
+
+    const showGpsError = (error: GeolocationPositionError) => {
+      setIsGettingGps(false);
+      if (error.code === error.PERMISSION_DENIED) {
+        setGpsError('Location permission is blocked. Allow location access for this site in Chrome settings, then try again.');
+      } else if (error.code === error.TIMEOUT) {
+        setGpsError('Could not get a GPS fix. Turn on Android Location, move outdoors, and try again.');
+      } else {
+        setGpsError('Unable to capture your location. Check Android Location is turned on and try again.');
+      }
+    };
+
+    const requestLocation = (enableHighAccuracy: boolean, onError?: (error: GeolocationPositionError) => void) => {
+      navigator.geolocation.getCurrentPosition(savePosition, onError || showGpsError, {
+        enableHighAccuracy,
+        timeout: enableHighAccuracy ? 15000 : 30000,
+        maximumAge: enableHighAccuracy ? 0 : 60000,
+      });
+    };
+
+    requestLocation(true, (error) => {
+      if (error.code === error.TIMEOUT || error.code === error.POSITION_UNAVAILABLE) {
+        requestLocation(false);
+      } else {
+        showGpsError(error);
+      }
+    });
   };
 
   const handleFileUpload = async (
@@ -341,6 +370,7 @@ export const SurveyRenderer: React.FC<SurveyRendererProps> = ({
           <p className="text-xs text-slate-500">
             {location ? `${location.lat}, ${location.lng}` : 'Not captured yet'}
           </p>
+          {gpsError && <p className="mt-1 max-w-xs text-xs font-medium text-rose-600">{gpsError}</p>}
         </div>
         <Button
           type="button"

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Card, Badge, Button } from '@/components/ui';
+import { Card, Badge, Button, ErrorState, LoadingState } from '@/components/ui';
+import { fetchJson } from '@/lib/client-fetch';
 import Link from 'next/link';
 import { Target, Users, Calendar, TrendingUp, BarChart3, FileSpreadsheet, Plus, AlertTriangle } from 'lucide-react';
 
@@ -9,36 +10,36 @@ export default function AdminOverviewPage() {
   const [stats, setStats] = useState<any>(null);
   const [campaigns, setCampaigns] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(false);
 
-  useEffect(() => {
-    async function loadOverview() {
+  const loadOverview = async () => {
+    setIsLoading(true);
+    setError(false);
       try {
-        const [analyticsRes, campaignsRes] = await Promise.all([
-          fetch('/api/admin/analytics'),
-          fetch('/api/admin/campaigns'),
+        const [analyticsData, campaignsData] = await Promise.all([
+          fetchJson<any>('/api/admin/analytics'),
+          fetchJson<any[]>('/api/admin/campaigns'),
         ]);
-
-        if (analyticsRes.ok && campaignsRes.ok) {
-          const analyticsData = await analyticsRes.json();
-          const campaignsData = await campaignsRes.json();
-          setStats(analyticsData.overviewStats);
-          setCampaigns(campaignsData);
-        }
+        setStats(analyticsData.overviewStats);
+        setCampaigns(campaignsData);
       } catch (err) {
-        // Error handling
+        console.error('Failed to load admin overview:', err);
+        setError(true);
       } finally {
         setIsLoading(false);
       }
-    }
+  };
+
+  useEffect(() => {
     loadOverview();
   }, []);
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-sky-600"></div>
-      </div>
-    );
+    return <LoadingState minHeight="min-h-[400px]" />;
+  }
+
+  if (error) {
+    return <ErrorState onRetry={loadOverview} />;
   }
 
   const activeCampaigns = campaigns.filter((c) => c.status === 'active');

@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { SurveyRenderer } from '@/components/survey/SurveyRenderer';
-import { Button } from '@/components/ui';
+import { Button, ErrorState, LoadingState } from '@/components/ui';
+import { fetchJson } from '@/lib/client-fetch';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
@@ -10,26 +11,21 @@ export default function AgentSurveyExecutionPage({ params }: { params: { id: str
   const [campaign, setCampaign] = useState<any>(null);
   const [template, setTemplate] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     async function loadCampaignAndTemplate() {
       try {
-        const cRes = await fetch('/api/agent/campaigns');
-        if (cRes.ok) {
-          const campaigns = await cRes.json();
-          const found = campaigns.find((c: any) => c._id === params.id);
-          if (found) {
-            setCampaign(found);
-            // Fetch exact template version
-            const tRes = await fetch(`/api/templates/${found.surveyTemplateId._id || found.surveyTemplateId}`);
-            if (tRes.ok) {
-              const tData = await tRes.json();
-              setTemplate(tData);
-            }
-          }
+        const campaigns = await fetchJson<any[]>('/api/agent/campaigns');
+        const found = campaigns.find((c: any) => c._id === params.id);
+        if (found) {
+          setCampaign(found);
+          const templateId = found.surveyTemplateId._id || found.surveyTemplateId;
+          setTemplate(await fetchJson<any>(`/api/templates/${templateId}`));
         }
       } catch (err) {
-        // Error handling
+        console.error('Failed to load survey:', err);
+        setError(true);
       } finally {
         setIsLoading(false);
       }
@@ -54,12 +50,10 @@ export default function AgentSurveyExecutionPage({ params }: { params: { id: str
   };
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-sky-600"></div>
-      </div>
-    );
+    return <LoadingState minHeight="min-h-[400px]" />;
   }
+
+  if (error) return <ErrorState onRetry={() => window.location.reload()} />;
 
   if (!campaign || !template) {
     return (
