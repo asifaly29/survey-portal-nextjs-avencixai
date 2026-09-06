@@ -39,10 +39,6 @@ export const LocationMap: React.FC<LocationMapProps> = ({ points, onMarkerClick 
     });
   }, []);
 
-  if (!isClient || !L) {
-    return <LoadingState minHeight="min-h-[400px]" label="Loading map..." />;
-  }
-
   const createCategoryIcon = (leaflet: any, category?: string) => {
     const cat = (category || '').toLowerCase();
     const iconSize = 28;
@@ -146,8 +142,11 @@ export const LocationMap: React.FC<LocationMapProps> = ({ points, onMarkerClick 
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
 
-    points.forEach((p) => {
-      if (p.lat && p.lng) {
+    const validPoints = points.filter(
+      (point) => Number.isFinite(point.lat) && Number.isFinite(point.lng)
+    );
+
+    validPoints.forEach((p) => {
         const icon = createCategoryIcon(L, p.category);
         const marker = L.marker([p.lat, p.lng], { icon }).addTo(map);
         const popupContent = `
@@ -175,16 +174,22 @@ export const LocationMap: React.FC<LocationMapProps> = ({ points, onMarkerClick 
             });
           }
         });
-      }
     });
+
+    if (validPoints.length > 0) {
+      map.fitBounds(
+        validPoints.map((point) => [point.lat, point.lng] as [number, number]),
+        { padding: [32, 32], maxZoom: 15 }
+      );
+    }
 
     return () => {
       map.remove();
     };
   }, [isClient, L, points]);
 
-  if (!isClient) {
-    return <div className="h-96 w-full bg-slate-100 rounded-xl flex items-center justify-center text-slate-400 text-sm font-medium">Loading Interactive Leaflet Map...</div>;
+  if (!isClient || !L) {
+    return <LoadingState minHeight="min-h-[400px]" label="Loading map..." />;
   }
 
   return (

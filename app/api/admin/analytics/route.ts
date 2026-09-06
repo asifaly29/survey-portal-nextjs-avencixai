@@ -88,7 +88,12 @@ export async function GET(req: Request) {
       .limit(100);
 
     const mapPoints = rawResponses
-      .filter((r) => r.location && r.location.lat && r.location.lng)
+      .filter(
+        (r) =>
+          r.location &&
+          Number.isFinite(r.location.lat) &&
+          Number.isFinite(r.location.lng)
+      )
       .map((r) => ({
         _id: r._id.toString(),
         lat: r.location!.lat,
